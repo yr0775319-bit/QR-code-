@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QRify Pro - QR Code Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        :root {
+            --primary-color: #5372F0;
+            --primary-light: #6A86F5;
+            --secondary-color: #1d2b3a;
+            --background-grad: linear-gradient(135deg, #f5f7fa, #e2e8f0);
+            --text-color: #333;
+            --white-color: #fff;
+            --gray-color: #ccc;
+            --light-gray-color: #f1f1f1;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --success-color: #27ae60;
+            --share-color: #2980b9;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --transition: all 0.3s ease;
+        }
+
+        .dark-theme {
+            --primary-color: #8e44ad;
+            --primary-light: #9b59b6;
+            --secondary-color: #ecf0f1;
+            --background-grad: linear-gradient(135deg, #2c3e50, #34495e);
+            --text-color: #ecf0f1;
+            --white-color: #3a506b;
+            --gray-color: #95a5a6;
+            --light-gray-color: #2c3e50;
+            --shadow-color: rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        html, body { 
+            scroll-behavior: smooth; 
+            overflow-x: hidden;
+            height: 100%;
+        }
+        body { 
+            background: var(--background-grad); 
+            color: var(--text-color); 
+            transition: background-color 0.4s ease, color 0.4s ease;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* --- Full Screen Overlays --- */
+        .fullscreen-overlay {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: linear-gradient(135deg, #111, #2c3e50);
+            color: white; 
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.6s ease-out, visibility 0.6s;
+        }
+        .fullscreen-overlay.hidden { opacity: 0; visibility: hidden; }
+        .overlay-content {
+            width: 100%;
+            max-width: 500px;
+        }
+        .fullscreen-overlay h2 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin-bottom: 15px; font-weight: 700; }
+        .fullscreen-overlay p { font-size: clamp(0.9rem, 3vw, 1rem); color: rgba(255, 255, 255, 0.8); margin-bottom: 30px; line-height: 1.6; }
+        
+        /* --- Network Error Screen --- */
+        #network-error-screen .error-icon { 
+            font-size: clamp(3rem, 12vw, 4rem); 
+            color: var(--warning-color); 
+            margin-bottom: 20px; 
+        }
+        #network-error-screen .error-actions { 
+            display: flex; 
+            gap: 15px; 
+            justify-content: center; 
+            margin-top: 30px; 
+            flex-wrap: wrap;
+        }
+        #network-error-screen .error-button { 
+            padding: 12px 25px; 
+            border-radius: 50px; 
+            border: none; 
+            font-size: 16px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: var(--transition); 
+            background: var(--warning-color); 
+            color: #fff; 
+        }
+        #network-error-screen .error-button:hover { 
+            transform: translateY(-3px); 
+            filter: brightness(1.1); 
+        }
+        #network-error-screen .error-button.secondary { 
+            background: transparent; 
+            border: 2px solid var(--warning-color); 
+        }
+        
+        /* --- Onboarding Screens --- */
+        #welcome-screen .lottie-container { margin: -10px auto 10px; max-width: 250px; }
+        .features-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin: 25px 0; text-align: left; }
+        .feature-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; }
+        .feature-card i { color: var(--primary-color); font-size: 1.5rem; width: 40px; text-align: center; }
+        .feature-card div h3 { font-size: 1.1rem; margin-bottom: 5px; color: #fff; }
+        .feature-card div p { font-size: 0.9rem; margin-bottom: 0; color: rgba(255, 255, 255, 0.7); line-height: 1.5; }
+        .onboarding-button { padding: 12px 30px; border-radius: 50px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: var(--transition); background: var(--primary-color); color: #fff; }
+        .onboarding-button:hover { transform: translateY(-3px); filter: brightness(1.1); }
+        #profile-screen .username-group input { width: 100%; padding: 12px; border: 2px solid var(--gray-color); border-radius: 10px; font-size: 16px; background: rgba(255,255,255,0.1); color: white; text-align: center; outline: none; transition: border-color 0.3s; }
+        #profile-screen .username-group input:focus { border-color: var(--primary-color); }
+        #profile-screen .terms-group { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px 0; }
+        #profile-screen .terms-group input { transform: scale(1.2); }
+        #profile-screen .onboarding-button.finish-btn { background: var(--success-color); }
+        #profile-screen .onboarding-button.finish-btn:disabled { background-color: var(--gray-color); cursor: not-allowed; opacity: 0.6; }
+        
+        /* --- Lock Screen --- */
+        #lock-screen { overflow: hidden; }
+        .lock-icon-container { font-size: clamp(2rem, 8vw, 2.5rem); color: var(--primary-light); margin-bottom: 15px; }
+        .pin-display { display: flex; gap: 15px; margin: 20px auto 25px; justify-content: center; }
+        .pin-dot { width: 15px; height: 15px; background-color: transparent; border: 2px solid rgba(255,255,255,0.4); border-radius: 50%; transition: all 0.3s ease; }
+        .pin-dot.filled { background-color: var(--primary-light); border-color: var(--primary-light); }
+        .lock-screen.shake .pin-display { animation: shake 0.5s ease-in-out; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 260px; margin: 0 auto; }
+        .keypad button { font-size: 1.5rem; color: white; background: rgba(255,255,255,0.15); border: none; border-radius: 50%; width: 65px; height: 65px; cursor: pointer; transition: background-color 0.2s; }
+        .keypad button:hover { background: rgba(255,255,255,0.25); }
+        .keypad button:active { background: rgba(255,255,255,0.4); }
+        .keypad .key-backspace { font-size: 1.3rem; }
+        
+        /* --- Splash Screen --- */
+        .splash-screen { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: linear-gradient(135deg, #111, #2c3e50); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            z-index: 1200; 
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out; 
+        }
+        .splash-screen.hidden { opacity: 0; visibility: hidden; }
+        .splash-content { text-align: center; }
+        .splash-logo { 
+            font-size: clamp(2rem, 10vw, 3.5rem); 
+            color: white; 
+            font-weight: 700; 
+            margin-bottom: 15px; 
+        }
+        .splash-tagline { color: white; font-size: clamp(0.9rem, 3vw, 1.2rem); margin-top: 10px; }
+        .splash-qr { 
+            width: 100px; 
+            height: 100px; 
+            margin: 20px auto; 
+            background: rgba(255,255,255,0.1); 
+            border-radius: 12px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .splash-qr i { font-size: 30px; color: rgba(255,255,255,0.7); }
+        
+        /* --- App Header & Container --- */
+        .app-header, .app-container { transition: opacity 0.5s ease-in-out, visibility 0.5s; }
+        .app-hidden { opacity: 0; visibility: hidden; }
+        .app-header { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            background: rgba(255, 255, 255, 0.3); 
+            backdrop-filter: blur(10px); 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 12px 20px; 
+            z-index: 100; 
+            border-bottom: 1px solid rgba(0,0,0,0.05); 
+        }
+        .dark-theme .app-header { background: rgba(44, 62, 80, 0.5); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .app-header .logo { font-size: 1.25rem; color: var(--primary-color); font-weight: 600; }
+        .settings-icon { font-size: 1.25rem; cursor: pointer; color: var(--text-color); transition: transform 0.3s ease; }
+        .settings-icon:hover { transform: rotate(45deg); }
+        .app-container { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            padding: 70px 15px 20px; 
+            width: 100%;
+            overflow-y: auto;
+        }
+        
+        /* Main Content Wrapper */
+        .wrapper { 
+            background: var(--white-color); 
+            max-width: 450px; 
+            width: 100%; 
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 5px 15px var(--shadow-color); 
+            margin: 0 auto;
+        }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+        header p { margin-top: 5px; color: var(--gray-color); font-size: 0.9rem; }
+        .main-controls { margin: 15px 0 20px; }
+        .input-group { position: relative; }
+        .input-group input { width: 100%; height: 50px; border: 1px solid var(--gray-color); outline: none; border-radius: 8px; font-size: 1rem; padding: 0 40px 0 15px; transition: border-color 0.3s; }
+        .input-group input:focus { border-color: var(--primary-color); }
+        .clear-input { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--gray-color); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .input-group input:valid ~ .clear-input { opacity: 1; pointer-events: auto; }
+        .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .result-actions { display: none; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .form-button { width: 100%; height: 50px; color: #fff; border: none; cursor: pointer; border-radius: 8px; font-size: 1rem; font-weight: 500; background: var(--primary-color); transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .form-button:hover { filter: brightness(1.1); }
+        .form-button:active { transform: scale(0.98); }
+        .form-button.scan-btn { background: var(--secondary-color); }
+        .dark-theme .form-button.scan-btn { background: var(--gray-color); color: var(--secondary-color); }
+        .download-btn { background: var(--success-color); }
+        .share-btn { background: var(--share-color); }
+        
+        /* QR Result */
+        .qr-result { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.5s ease, opacity 0.5s ease; }
+        .qr-result.visible { max-height: 500px; opacity: 1; margin-top: 20px; }
+        #download-area { padding: 15px; border-radius: 8px; border: 1px dashed var(--gray-color); background: var(--light-gray-color); text-align: center; }
+        .dark-theme #download-area { background: #2c3e50; }
+        .download-header { color: var(--primary-color); font-weight: 600; margin-bottom: 10px; }
+        #download-area img { max-width: 100%; height: auto; border-radius: 5px; }
+        .qr-info { font-size: 14px; font-weight: 500; word-break: break-all; margin-top: 10px; color: var(--text-color); }
+        .download-footer { font-size: 12px; color: var(--gray-color); margin-top: 10px; }
+
+        /* Settings Modal */
+        .settings-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+        .settings-modal.visible { opacity: 1; visibility: visible; }
+        .settings-content { background: var(--white-color); padding: 20px; border-radius: 12px; width: 90%; max-width: 450px; max-height: 90vh; overflow-y: auto; }
+        .settings-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--light-gray-color); padding-bottom: 12px; margin-bottom: 15px; }
+        .settings-header h2 { font-size: 1.3rem; }
+        .settings-header .close-settings { font-size: 1.3rem; cursor: pointer; color: var(--gray-color); }
+        .settings-item { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 15px; padding: 12px; border-radius: 8px; background: var(--light-gray-color); }
+        .settings-item i.fa-icon { font-size: 18px; color: var(--primary-color); width: 25px; text-align: center; margin-top: 3px; }
+        .settings-item-content { flex: 1; }
+        .settings-item-content h3 { font-size: 1rem; margin-bottom: 8px; }
+        #logout-btn { width: 100%; background: var(--danger-color); color: white; border: none; padding: 10px; border-radius: 8px; font-size: 1rem; cursor: pointer; transition: var(--transition); }
+        #logout-btn:hover { filter: brightness(1.1); }
+        
+        /* History Section */
+        #history-list { list-style: none; max-height: 150px; overflow-y: auto; background: var(--white-color); border-radius: 8px; padding: 5px; margin-top: 10px; }
+        #history-list li { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--light-gray-color); cursor: pointer; transition: var(--transition); }
+        .dark-theme #history-list li { border-bottom-color: var(--gray-color); }
+        #history-list li:last-child { border-bottom: none; }
+        #history-list li:hover { background-color: var(--light-gray-color); }
+        .dark-theme #history-list li:hover { background-color: rgba(0,0,0,0.2); }
+        #history-list li .history-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; }
+
+        /* Theme & Security Toggle Switch */
+        .switch-wrapper { display: flex; align-items: center; justify-content: space-between; }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 28px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+        
+        /* QR Scanner */
+        .scanner-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 500; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+        .scanner-container.active { opacity: 1; visibility: visible; }
+        #scanner-video { width: 100%; height: 100%; object-fit: cover; }
+        .scanner-box { position: absolute; width: 70vw; max-width: 300px; height: 70vw; max-height: 300px; border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 10px; }
+        .scanner-line { position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, transparent, var(--primary-color), transparent); animation: scan-anim 2s infinite linear; }
+        #close-scanner { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; color: white; cursor: pointer; }
+
+        /* Share Popup */
+        .share-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .share-popup.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .share-content {
+            background: var(--white-color);
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .share-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .share-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        .share-option:hover {
+            background: var(--light-gray-color);
+        }
+        .share-option i {
+            font-size: 24px;
+            color: var(--primary-color);
+        }
+        .share-option span {
+            font-size: 12px;
+        }
+
+        /* Animations */
+        @keyframes scan-anim { 0% { top: 0%; } 50% { top: 99%; } 100% { top: 0%; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); } 20%, 40%, 60%, 80% { transform: translateX(8px); } }
+
+        /* Responsive Design */
+        @media (max-width: 768px) { 
+            .wrapper { max-width: 100%; } 
+            .action-buttons, .result-actions { grid-template-columns: 1fr; } 
+        }
+        @media (max-width: 480px) { 
+            .wrapper { padding: 15px; } 
+            .app-container { padding: 60px 10px 15px; } 
+            .form-button { height: 45px; } 
+            .input-group input { height: 45px; }
+            .settings-content { padding: 15px; width: 100%; height: 100%; max-height: 100vh; border-radius: 0; }
+            .keypad { gap: 10px; max-width: 100%; } 
+            .keypad button { width: 60px; height: 60px; } 
+            #network-error-screen .error-actions { flex-direction: column; }
+            .share-options {
+                flex-wrap: wrap;
+            }
+        }
+        @media (max-width: 360px) {
+             .keypad button { width: 55px; height: 55px; } 
+             .pin-display { gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="splash-screen" id="splash-screen">
+        <div class="splash-content">
+            <h1 class="splash-logo">QRify Pro</h1>
+            <div class="splash-qr"><i class="fas fa-qrcode"></i></div>
+            <p class="splash-tagline">Create & Scan QR Codes Instantly</p>
+        </div>
+    </div>
+    
+    <!-- Network Error Screen -->
+    <div id="network-error-screen" class="fullscreen-overlay hidden">
+        <div class="overlay-content">
+            <div class="error-icon"><i class="fas fa-wifi"></i></div>
+            <h2>No Internet Connection</h2>
+            <p>QRify Pro requires an internet connection to generate QR codes. Please connect to Wi-Fi or mobile data and try again.</p>
+            <div class="error-actions">
+                <button class="error-button" id="retry-connection"><i class="fas fa-redo"></i> Retry Connection</button>
+                <button class="error-button secondary" id="offline-mode"><i class="fas fa-eye-slash"></i> View Offline</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="welcome-screen" class="fullscreen-overlay hidden">
+        <div class="overlay-content">
+            <h2>Welcome to QRify Pro!</h2>
+            <p>Your all-in-one solution for QR codes. Here's what you can do:</p>
+            <div class="features-grid">
+                <div class="feature-card"> <i class="fas fa-bolt"></i> <div> <h3>Instant Generation</h3> <p>Create QR codes from text or URLs in a single tap.</p> </div> </div>
+                <div class="feature-card"> <i class="fas fa-camera"></i> <div> <h3>Effortless Scanning</h3> <p>Use your camera to scan and decode any QR code quickly.</p> </div> </div>
+                <div class="feature-card"> <i class="fas fa-history"></i> <div> <h3>Saved History</h3> <p>Access, reuse, or delete your previously generated codes.</p> </div> </div>
+            </div>
+            <button class="onboarding-button" id="next-btn">Get Started</button>
+        </div>
+    </div>
+
+    <div id="profile-screen" class="fullscreen-overlay hidden">
+        <div class="overlay-content">
+            <h2>Create Your Profile</h2>
+            <p>This helps personalize your experience.</p>
+            <div class="username-group">
+                <input type="text" id="username-input" placeholder="Enter your username" required>
+            </div>
+            <div class="terms-group">
+                <input type="checkbox" id="terms-checkbox" required>
+                <label for="terms-checkbox">I accept the terms and conditions</label>
+            </div>
+            <button class="onboarding-button finish-btn" id="finish-btn" disabled>Finish Setup</button>
+        </div>
+    </div>
+    
+    <!-- Lock Screen -->
+    <div id="lock-screen" class="fullscreen-overlay lock-screen hidden">
+        <div class="overlay-content">
+            <div class="lock-icon-container"><i class="fas fa-shield-alt"></i></div>
+            <h2 id="lock-screen-title">Enter PIN</h2>
+            <div class="pin-display" id="pin-display">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+            <p id="lock-screen-message">Enter your 4-digit PIN to unlock.</p>
+            <div class="keypad" id="keypad">
+                <button data-key="1">1</button>
+                <button data-key="2">2</button>
+                <button data-key="3">3</button>
+                <button data-key="4">4</button>
+                <button data-key="5">5</button>
+                <button data-key="6">6</button>
+                <button data-key="7">7</button>
+                <button data-key="8">8</button>
+                <button data-key="9">9</button>
+                <div></div>
+                <button data-key="0">0</button>
+                <button data-key="backspace" class="key-backspace"><i class="fas fa-delete-left"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <header class="app-header app-hidden" id="app-header">
+        <div class="logo">QRify Pro</div>
+        <i class="fas fa-cog settings-icon" id="settings-icon"></i>
+    </header>
+    
+    <div class="app-container app-hidden" id="app-container">
+        <div class="wrapper">
+            <header>
+                <h1 id="welcome-message">QR Code Generator</h1>
+                <p>Enter text or URL to create a QR code</p>
+            </header>
+            <div class="main-controls">
+                <div class="input-group">
+                    <input type="text" placeholder="Enter text or url" required>
+                    <i class="fas fa-times clear-input"></i>
+                </div>
+                <div class="action-buttons">
+                    <button class="form-button scan-btn"><i class="fas fa-qrcode"></i> Scan Code</button>
+                    <button class="form-button generate-btn"><i class="fas fa-bolt"></i> Generate</button>
+                </div>
+                <div class="result-actions">
+                    <button class="form-button download-btn"><i class="fas fa-download"></i> Download</button>
+                    <button class="form-button share-btn"><i class="fas fa-share"></i> Share</button>
+                </div>
+            </div>
+            <div class="qr-result">
+                <div id="download-area">
+                    <div class="download-header">SCAN ME</div>
+                    <img src="" alt="qr-code">
+                    <p class="qr-info"></p>
+                    <div class="download-footer">Generated with QRify Pro</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="settings-modal" id="settings-modal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2>Settings</h2>
+                <i class="fas fa-times close-settings" id="close-settings"></i>
+            </div>
+            <div class="settings-body">
+                <div class="settings-item">
+                    <i class="fas fa-palette fa-icon"></i>
+                    <div class="settings-item-content">
+                        <h3>Appearance</h3>
+                        <div class="switch-wrapper">
+                            <span class="switch-label" id="theme-label">Light Mode</span>
+                            <label class="switch" for="theme-checkbox">
+                                <input type="checkbox" id="theme-checkbox" />
+                                <div class="slider"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-item">
+                    <i class="fas fa-lock fa-icon"></i>
+                    <div class="settings-item-content">
+                        <h3>Security</h3>
+                        <div class="switch-wrapper">
+                            <span class="switch-label">Enable App Lock</span>
+                            <label class="switch" for="lock-checkbox">
+                                <input type="checkbox" id="lock-checkbox" />
+                                <div class="slider"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-item">
+                    <i class="fas fa-history fa-icon"></i>
+                    <div class="settings-item-content">
+                        <div class="history-header">
+                            <h3>History</h3>
+                            <button id="clear-history">Clear All</button>
+                        </div>
+                        <ul id="history-list"></ul>
+                    </div>
+                </div>
+                <div class="settings-item">
+                    <i class="fas fa-sign-out-alt fa-icon"></i>
+                    <div class="settings-item-content">
+                        <h3>Account</h3>
+                        <button id="logout-btn">Logout & Reset App</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="scanner-container" id="scanner-container">
+        <video id="scanner-video" playsinline></video>
+        <div class="scanner-box">
+            <div class="scanner-line"></div>
+        </div>
+        <i class="fas fa-times" id="close-scanner"></i>
+    </div>
+
+    <!-- Share Popup -->
+    <div class="share-popup" id="share-popup">
+        <div class="share-content">
+            <h3>Share QR Code</h3>
+            <div class="share-options">
+                <div class="share-option" id="share-copy">
+                    <i class="fas fa-copy"></i>
+                    <span>Copy Text</span>
+                </div>
+                <div class="share-option" id="share-whatsapp">
+                    <i class="fab fa-whatsapp"></i>
+                    <span>WhatsApp</span>
+                </div>
+                <div class="share-option" id="share-telegram">
+                    <i class="fab fa-telegram"></i>
+                    <span>Telegram</span>
+                </div>
+                <div class="share-option" id="share-more">
+                    <i class="fas fa-share-alt"></i>
+                    <span>More</span>
+                </div>
+            </div>
+            <button class="form-button" id="close-share" style="background: var(--gray-color);">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Prevent refresh
+        window.addEventListener('beforeunload', function(e) {
+            e.preventDefault();
+            e.returnValue = '';
+        });
+
+        // Disable context menu (long press)
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const dom = {
+                appHeader: document.getElementById('app-header'),
+                appContainer: document.getElementById('app-container'),
+                qrResult: document.querySelector(".qr-result"),
+                resultActions: document.querySelector(".result-actions"),
+                qrInput: document.querySelector(".input-group input"),
+                clearInputBtn: document.querySelector(".clear-input"),
+                generateBtn: document.querySelector(".generate-btn"),
+                downloadBtn: document.querySelector(".download-btn"),
+                shareBtn: document.querySelector(".share-btn"),
+                scanBtn: document.querySelector(".scan-btn"),
+                qrImg: document.querySelector("#download-area img"),
+                qrInfo: document.querySelector(".qr-info"),
+                downloadArea: document.getElementById('download-area'),
+                welcomeMessage: document.getElementById('welcome-message'),
+                splashScreen: document.getElementById('splash-screen'),
+                networkErrorScreen: document.getElementById('network-error-screen'),
+                retryConnectionBtn: document.getElementById('retry-connection'),
+                offlineModeBtn: document.getElementById('offline-mode'),
+                welcomeScreen: document.getElementById('welcome-screen'),
+                profileScreen: document.getElementById('profile-screen'),
+                lockScreen: document.getElementById('lock-screen'),
+                lockScreenTitle: document.getElementById('lock-screen-title'),
+                lockScreenMessage: document.getElementById('lock-screen-message'),
+                pinDisplay: document.getElementById('pin-display'),
+                keypad: document.getElementById('keypad'),
+                nextBtn: document.getElementById('next-btn'),
+                finishBtn: document.getElementById('finish-btn'),
+                usernameInput: document.getElementById('username-input'),
+                termsCheckbox: document.getElementById('terms-checkbox'),
+                settingsIcon: document.getElementById('settings-icon'),
+                settingsModal: document.getElementById('settings-modal'),
+                closeSettingsBtn: document.getElementById('close-settings'),
+                themeCheckbox: document.getElementById('theme-checkbox'),
+                themeLabel: document.getElementById('theme-label'),
+                lockCheckbox: document.getElementById('lock-checkbox'),
+                historyList: document.getElementById('history-list'),
+                clearHistoryBtn: document.getElementById('clear-history'),
+                logoutBtn: document.getElementById('logout-btn'),
+                scannerContainer: document.getElementById('scanner-container'),
+                scannerVideo: document.getElementById('scanner-video'),
+                closeScannerBtn: document.getElementById('close-scanner'),
+                sharePopup: document.getElementById('share-popup'),
+                shareCopy: document.getElementById('share-copy'),
+                shareWhatsapp: document.getElementById('share-whatsapp'),
+                shareTelegram: document.getElementById('share-telegram'),
+                shareMore: document.getElementById('share-more'),
+                closeShare: document.getElementById('close-share')
+            };
+
+            let preValue, scanner, pinInput = "", pinState = { isSetting: false, tempPin: null };
+            let isOnline = true;
+            let scannerActive = false;
+
+            // Check internet connectivity
+            const checkInternetConnection = () => {
+                return new Promise((resolve) => {
+                    if (navigator.onLine) {
+                        const img = new Image();
+                        img.src = 'https://www.google.com/favicon.ico?' + Date.now();
+                        img.onload = () => resolve(true);
+                        img.onerror = () => resolve(false);
+                        setTimeout(() => resolve(false), 3000);
+                    } else {
+                        resolve(false);
+                    }
+                });
+            };
+
+            const showNetworkErrorScreen = () => {
+                isOnline = false;
+                [dom.appHeader, dom.appContainer].forEach(el => el.classList.add('app-hidden'));
+                dom.networkErrorScreen.classList.remove('hidden');
+            };
+
+            const hideNetworkErrorScreen = () => {
+                isOnline = true;
+                dom.networkErrorScreen.classList.add('hidden');
+            };
+
+            const initializeApp = () => {
+                setTimeout(async () => {
+                    dom.splashScreen.classList.add('hidden');
+                    
+                    // Check internet connection
+                    const hasConnection = await checkInternetConnection();
+                    
+                    if (!hasConnection) {
+                        showNetworkErrorScreen();
+                        return;
+                    }
+                    
+                    // Continue with normal app flow
+                    const hasVisited = localStorage.getItem('hasVisited');
+                    const appPIN = localStorage.getItem('appPIN');
+                    if (appPIN) showLockScreen();
+                    else if (!hasVisited) showOnboarding();
+                    else showMainApp();
+                }, 1500);
+            };
+
+            const showMainApp = () => {
+                const username = localStorage.getItem('username');
+                if (username) dom.welcomeMessage.textContent = `Welcome, ${username}!`;
+                dom.appHeader.classList.remove('app-hidden');
+                dom.appContainer.classList.remove('app-hidden');
+                [dom.welcomeScreen, dom.profileScreen, dom.lockScreen, dom.networkErrorScreen].forEach(el => el.classList.add('hidden'));
+            };
+
+            const showOnboarding = () => {
+                [dom.appHeader, dom.appContainer].forEach(el => el.classList.add('app-hidden'));
+                dom.welcomeScreen.classList.remove('hidden');
+            };
+
+            const showLockScreen = (isSetting = false, tempPin = null) => {
+                pinState = { isSetting, tempPin };
+                pinInput = "";
+                updatePinDisplay();
+                if (isSetting) {
+                    dom.lockScreenMessage.style.color = '';
+                    if (tempPin) {
+                        dom.lockScreenTitle.textContent = "Confirm PIN";
+                        dom.lockScreenMessage.textContent = "Re-enter your 4-digit PIN.";
+                    } else {
+                        dom.lockScreenTitle.textContent = "Set a PIN";
+                        dom.lockScreenMessage.textContent = "Create a 4-digit PIN for security.";
+                    }
+                } else {
+                    dom.lockScreenTitle.textContent = "Enter PIN";
+                    dom.lockScreenMessage.textContent = "Enter your 4-digit PIN to unlock.";
+                }
+                [dom.appHeader, dom.appContainer].forEach(el => el.classList.add('app-hidden'));
+                dom.lockScreen.classList.remove('hidden');
+            };
+
+            dom.nextBtn.addEventListener('click', () => {
+                dom.welcomeScreen.classList.add('hidden');
+                dom.profileScreen.classList.remove('hidden');
+            });
+
+            const validateProfileForm = () => dom.finishBtn.disabled = !(dom.usernameInput.value.trim() && dom.termsCheckbox.checked);
+            dom.usernameInput.addEventListener('input', validateProfileForm);
+            dom.termsCheckbox.addEventListener('change', validateProfileForm);
+
+            dom.finishBtn.addEventListener('click', () => {
+                localStorage.setItem('username', dom.usernameInput.value.trim());
+                localStorage.setItem('hasVisited', 'true');
+                showMainApp();
+            });
+
+            const updatePinDisplay = () => {
+                const dots = dom.pinDisplay.children;
+                for (let i = 0; i < dots.length; i++) {
+                    dots[i].classList.toggle('filled', i < pinInput.length);
+                }
+            };
+
+            const handlePinValidation = () => {
+                if (pinState.isSetting) {
+                    if (pinState.tempPin) {
+                        if (pinInput === pinState.tempPin) {
+                            localStorage.setItem('appPIN', pinInput);
+                            dom.lockCheckbox.checked = true;
+                            showMainApp();
+                        } else {
+                            handleIncorrectPin("PINs do not match. Try again.");
+                        }
+                    } else {
+                        showLockScreen(true, pinInput);
+                    }
+                } else {
+                    if (pinInput === localStorage.getItem('appPIN')) showMainApp();
+                    else handleIncorrectPin("Incorrect PIN. Please try again.");
+                }
+            };
+            
+            const handleIncorrectPin = (message) => {
+                dom.lockScreen.classList.add('shake');
+                dom.lockScreenMessage.textContent = message;
+                dom.lockScreenMessage.style.color = 'var(--danger-color)';
+                setTimeout(() => {
+                    dom.lockScreen.classList.remove('shake');
+                    pinInput = "";
+                    updatePinDisplay();
+                    if(pinState.isSetting && pinState.tempPin) showLockScreen(true);
+                }, 800);
+            };
+
+            dom.keypad.addEventListener('click', (e) => {
+                const key = e.target.closest('button')?.dataset.key;
+                if (!key) return;
+                if (key === 'backspace') pinInput = pinInput.slice(0, -1);
+                else if (pinInput.length < 4) pinInput += key;
+                updatePinDisplay();
+                if (pinInput.length === 4) setTimeout(handlePinValidation, 200);
+            });
+
+            const showQR = () => { 
+                dom.qrResult.classList.add('visible'); 
+                dom.resultActions.style.display = 'grid'; 
+            };
+            
+            const hideQR = () => { 
+                dom.qrResult.classList.remove('visible'); 
+                dom.resultActions.style.display = 'none'; 
+            };
+
+            const generateQRCode = () => {
+                // Check if we're online before generating QR code
+                if (!isOnline) {
+                    alert("You need an internet connection to generate QR codes. Please connect to the internet and try again.");
+                    return;
+                }
+                
+                let qrValue = dom.qrInput.value.trim();
+                if (!qrValue || (preValue === qrValue && dom.qrResult.classList.contains('visible'))) return;
+                preValue = qrValue;
+                dom.generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+                const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrValue)}`;
+                dom.qrImg.src = apiUrl;
+                dom.qrImg.onload = () => { 
+                    showQR(); 
+                    dom.generateBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate'; 
+                    dom.qrInfo.innerText = qrValue; 
+                    saveToHistory(qrValue); 
+                    displayHistory(); 
+                };
+                dom.qrImg.onerror = () => { 
+                    alert("Failed to generate QR Code. Please check your internet connection."); 
+                    dom.generateBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate'; 
+                };
+            };
+
+            dom.generateBtn.addEventListener("click", generateQRCode);
+            
+            // Fixed Download Function
+            dom.downloadBtn.addEventListener("click", () => {
+                if (!preValue) {
+                    alert("Please generate a QR code first.");
+                    return;
+                }
+                
+                dom.downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                
+                // Create a canvas element
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const qrSize = 200;
+                
+                // Set canvas size
+                canvas.width = qrSize + 40; // Add padding
+                canvas.height = qrSize + 80; // Add space for text
+                
+                // Draw background
+                ctx.fillStyle = getComputedStyle(dom.downloadArea).backgroundColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw QR code
+                const qrImg = new Image();
+                qrImg.crossOrigin = "Anonymous";
+                qrImg.src = dom.qrImg.src;
+                
+                qrImg.onload = function() {
+                    // Draw QR code
+                    ctx.drawImage(qrImg, 20, 20, qrSize, qrSize);
+                    
+                    // Draw text
+                    ctx.fillStyle = getComputedStyle(dom.downloadArea).color;
+                    ctx.font = '16px Poppins';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('SCAN ME', canvas.width / 2, qrSize + 50);
+                    ctx.font = '12px Poppins';
+                    ctx.fillText('Generated with QRify Pro', canvas.width / 2, qrSize + 70);
+                    
+                    // Create download link
+                    const link = document.createElement('a');
+                    link.download = `qr_code_${preValue.substring(0, 15).replace(/[^a-z0-9]/gi, '_')}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    
+                    dom.downloadBtn.innerHTML = '<i class="fas fa-download"></i> Download';
+                };
+                
+                qrImg.onerror = function() {
+                    alert("Failed to download QR code. Please try again.");
+                    dom.downloadBtn.innerHTML = '<i class="fas fa-download"></i> Download';
+                };
+            });
+
+            // Fixed Share Button with Popup
+            dom.shareBtn.addEventListener("click", () => {
+                if (!preValue) {
+                    alert("Please generate a QR code first.");
+                    return;
+                }
+                
+                dom.sharePopup.classList.add('active');
+            });
+
+            // Share options
+            dom.shareCopy.addEventListener('click', () => {
+                navigator.clipboard.writeText(preValue).then(() => {
+                    alert("Text copied to clipboard!");
+                    dom.sharePopup.classList.remove('active');
+                }).catch(() => {
+                    alert("Failed to copy text. Please try again.");
+                });
+            });
+
+            dom.shareWhatsapp.addEventListener('click', () => {
+                const url = `https://wa.me/?text=${encodeURIComponent(preValue)}`;
+                window.open(url, '_blank');
+                dom.sharePopup.classList.remove('active');
+            });
+
+            dom.shareTelegram.addEventListener('click', () => {
+                const url = `https://t.me/share/url?url=${encodeURIComponent(preValue)}`;
+                window.open(url, '_blank');
+                dom.sharePopup.classList.remove('active');
+            });
+
+            dom.shareMore.addEventListener('click', () => {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'QR Code',
+                        text: 'Check out this QR code content',
+                        url: preValue
+                    }).then(() => {
+                        dom.sharePopup.classList.remove('active');
+                    }).catch(() => {
+                        // Fallback to copy
+                        navigator.clipboard.writeText(preValue).then(() => {
+                            alert("Text copied to clipboard!");
+                            dom.sharePopup.classList.remove('active');
+                        });
+                    });
+                } else {
+                    // Fallback to copy
+                    navigator.clipboard.writeText(preValue).then(() => {
+                        alert("Text copied to clipboard!");
+                        dom.sharePopup.classList.remove('active');
+                    });
+                }
+            });
+
+            dom.closeShare.addEventListener('click', () => {
+                dom.sharePopup.classList.remove('active');
+            });
+
+            dom.clearInputBtn.addEventListener('click', () => { 
+                dom.qrInput.value = ""; 
+                hideQR(); 
+                preValue = ""; 
+                dom.qrInput.focus(); 
+            });
+            
+            dom.qrInput.addEventListener("keyup", e => { 
+                if (!dom.qrInput.value.trim()) { 
+                    hideQR(); 
+                    preValue = ""; 
+                } 
+                if (e.key === 'Enter') generateQRCode(); 
+            });
+            
+            // QR Scanner
+            const startScanner = () => { 
+                if (scannerActive) return;
+                
+                dom.scannerContainer.classList.add('active');
+                scannerActive = true;
+                
+                navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: "environment",
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                }).then(stream => { 
+                    dom.scannerVideo.srcObject = stream; 
+                    scanner = stream; 
+                    dom.scannerVideo.play();
+                    scanQRCode();
+                }).catch((err) => { 
+                    console.error("Camera error:", err);
+                    alert("Could not access camera. Please check permissions.");
+                    stopScanner(); 
+                }); 
+            };
+            
+            const stopScanner = () => { 
+                if (scanner) {
+                    scanner.getTracks().forEach(track => track.stop());
+                }
+                dom.scannerContainer.classList.remove('active'); 
+                scanner = null;
+                scannerActive = false;
+            };
+            
+            function scanQRCode() {
+                if (!scannerActive) return;
+                
+                try {
+                    const canvas = document.createElement("canvas");
+                    const context = canvas.getContext("2d");
+                    
+                    if (dom.scannerVideo.readyState === dom.scannerVideo.HAVE_ENOUGH_DATA) {
+                        canvas.width = dom.scannerVideo.videoWidth;
+                        canvas.height = dom.scannerVideo.videoHeight;
+                        context.drawImage(dom.scannerVideo, 0, 0, canvas.width, canvas.height);
+                        
+                        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                            inversionAttempts: "dontInvert",
+                        });
+                        
+                        if (code) {
+                            dom.qrInput.value = code.data;
+                            stopScanner();
+                            generateQRCode();
+                            return;
+                        }
+                    }
+                    
+                    if (scannerActive) {
+                        requestAnimationFrame(scanQRCode);
+                    }
+                } catch (error) {
+                    console.error("QR scanning error:", error);
+                    if (scannerActive) {
+                        requestAnimationFrame(scanQRCode);
+                    }
+                }
+            }
+            
+            dom.scanBtn.addEventListener("click", startScanner);
+            dom.closeScannerBtn.addEventListener("click", stopScanner);
+
+            const toggleSettings = () => dom.settingsModal.classList.toggle('visible');
+            dom.settingsIcon.addEventListener('click', toggleSettings);
+            dom.closeSettingsBtn.addEventListener('click', toggleSettings);
+            dom.settingsModal.addEventListener('click', (e) => { 
+                if (e.target === dom.settingsModal) toggleSettings(); 
+            });
+            
+            const applyTheme = (theme) => { 
+                document.body.className = theme === 'dark' ? 'dark-theme' : ''; 
+                dom.themeCheckbox.checked = theme === 'dark'; 
+                dom.themeLabel.textContent = theme === 'dark' ? "Dark Mode" : "Light Mode"; 
+                localStorage.setItem('theme', theme); 
+            };
+            
+            dom.themeCheckbox.addEventListener('change', (e) => applyTheme(e.target.checked ? 'dark' : 'light'));
+            
+            dom.lockCheckbox.addEventListener('change', (e) => {
+                toggleSettings(); 
+                if (e.target.checked) showLockScreen(true); 
+                else { 
+                    localStorage.removeItem('appPIN'); 
+                    alert("App lock has been disabled."); 
+                }
+            });
+
+            dom.logoutBtn.addEventListener('click', () => {
+                if (confirm("Are you sure? This will delete all your local data and reset the app.")) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            });
+
+            const getHistory = () => JSON.parse(localStorage.getItem('qrHistory')) || [];
+            const saveToHistory = (value, isDeletion = false) => { 
+                let history = getHistory(); 
+                const existingIndex = history.indexOf(value); 
+                if (existingIndex > -1) history.splice(existingIndex, 1); 
+                if (!isDeletion) { 
+                    history.unshift(value); 
+                    if (history.length > 10) history.pop(); 
+                } 
+                localStorage.setItem('qrHistory', JSON.stringify(history)); 
+            };
+            
+            const displayHistory = () => { 
+                let history = getHistory(); 
+                dom.clearHistoryBtn.style.display = history.length > 0 ? 'block' : 'none'; 
+                dom.historyList.innerHTML = history.length > 0 ? 
+                    history.map(item => `
+                        <li data-value="${item}">
+                            <span class="history-text">${item}</span>
+                            <div class="history-actions">
+                                <i class="fas fa-copy" title="Copy"></i>
+                                <i class="fas fa-trash" title="Delete"></i>
+                            </div>
+                        </li>
+                    `).join('') : 
+                    '<li>No history yet.</li>'; 
+            };
+            
+            dom.historyList.addEventListener('click', (e) => { 
+                const li = e.target.closest('li'); 
+                if (!li || !li.dataset.value) return; 
+                const value = li.dataset.value; 
+                if (e.target.classList.contains('fa-copy')) {
+                    navigator.clipboard.writeText(value).then(() => {
+                        alert("Copied to clipboard!");
+                    });
+                } else if (e.target.classList.contains('fa-trash')) { 
+                    saveToHistory(value, true); 
+                    displayHistory(); 
+                } else { 
+                    dom.qrInput.value = value; 
+                    generateQRCode(); 
+                    toggleSettings(); 
+                } 
+            });
+
+            dom.clearHistoryBtn.addEventListener('click', () => { 
+                if (confirm("Clear all history?")) { 
+                    localStorage.removeItem('qrHistory'); 
+                    displayHistory(); 
+                } 
+            });
+
+            // Network connection retry
+            dom.retryConnectionBtn.addEventListener('click', async () => {
+                dom.retryConnectionBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+                const hasConnection = await checkInternetConnection();
+                
+                if (hasConnection) {
+                    hideNetworkErrorScreen();
+                    const hasVisited = localStorage.getItem('hasVisited');
+                    const appPIN = localStorage.getItem('appPIN');
+                    if (appPIN) showLockScreen();
+                    else if (!hasVisited) showOnboarding();
+                    else showMainApp();
+                } else {
+                    alert("Still no internet connection. Please check your network settings.");
+                }
+                
+                dom.retryConnectionBtn.innerHTML = '<i class="fas fa-redo"></i> Retry Connection';
+            });
+
+            // Offline mode - show app but disable QR generation
+            dom.offlineModeBtn.addEventListener('click', () => {
+                hideNetworkErrorScreen();
+                showMainApp();
+                dom.generateBtn.disabled = true;
+                dom.generateBtn.innerHTML = '<i class="fas fa-wifi-slash"></i> Offline Mode';
+                dom.generateBtn.style.opacity = '0.6';
+                dom.generateBtn.style.cursor = 'not-allowed';
+            });
+
+            // Listen for online/offline events
+            window.addEventListener('online', async () => {
+                const hasConnection = await checkInternetConnection();
+                if (hasConnection) {
+                    isOnline = true;
+                    hideNetworkErrorScreen();
+                    dom.generateBtn.disabled = false;
+                    dom.generateBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate';
+                    dom.generateBtn.style.opacity = '1';
+                    dom.generateBtn.style.cursor = 'pointer';
+                }
+            });
+
+            window.addEventListener('offline', () => {
+                isOnline = false;
+                showNetworkErrorScreen();
+            });
+
+            // Initialize app
+            applyTheme(localStorage.getItem('theme') || 'light');
+            dom.lockCheckbox.checked = !!localStorage.getItem('appPIN');
+            displayHistory();
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
